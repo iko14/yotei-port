@@ -9,9 +9,11 @@
 #include <SDL3/SDL_loadso.h>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vulkan/vulkan_format_traits.hpp>
 
 // AMD's headers declare the DLL exports for Windows only.
@@ -50,6 +52,14 @@ bool WantsFsr3() {
 		return value != nullptr && value[0] == '1';
 	}();
 	return on && !Config::Fsr3ToDlssEnabled();
+}
+
+float FrameTime(bool reset) {
+	static std::chrono::steady_clock::time_point last;
+	const auto  now = std::chrono::steady_clock::now();
+	const float ms  = std::chrono::duration<float, std::milli>(now - std::exchange(last, now)).count();
+	return reset ? 1000.0f / static_cast<float>(Config::GetVblankFrequency())
+	             : std::clamp(ms, 1.0f, 100.0f);
 }
 
 void Warn(std::string_view text) {
@@ -277,9 +287,9 @@ Context* CreateContext(const Creation& creation) {
 
 bool Evaluate(vk::CommandBuffer command, Context* context, const Pssr::Request& request,
               const Inputs& inputs, bool reset) {
-	// PSSR has no frame time; the vblank period stands in. FidelityFX reuses a dispatch's views
-	// three dispatches later, which one PSSR dispatch a frame keeps clear of the GPU.
-	const float            frame_time = 1000.0f / static_cast<float>(Config::GetVblankFrequency());
+	// The time since the last dispatch stands in for the frame time. FidelityFX reuses a dispatch's
+	// views three dispatches later, which one dispatch a frame keeps clear of the GPU.
+	const float            frame_time = FrameTime(reset);
 	ffxDispatchDescUpscale desc {{FFX_API_DISPATCH_DESC_TYPE_UPSCALE, nullptr},
 	                             static_cast<VkCommandBuffer>(command)};
 	SetDispatch(desc, request, inputs, reset, frame_time);

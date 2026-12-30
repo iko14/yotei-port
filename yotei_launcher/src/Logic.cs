@@ -42,7 +42,7 @@ public static class Logic
     public static bool Knows(string version) => Known.ContainsKey(version);
 
     public static readonly Output[] Outputs = [new("1280x720", 1280, 720, "720p"), new("1920x1080", 1920, 1080, "1080p"), new("2560x1440", 2560, 1440, "1440p"), new("3840x2160", 3840, 2160, "4K")];
-    public static readonly Scale[] Scales = [new("native", "Native", 1), new("quality", "Quality", 0.7), new("balanced", "Balanced", 0.6), new("performance", "Performance", 0.5)];
+    public static readonly Scale[] Scales = [new("native", "Native", 1), new("quality", "Quality", 0.7), new("twothirds", "Two thirds", 2 / 3.0), new("balanced", "Balanced", 0.6), new("performance", "Performance", 0.5)];
     public static readonly Detail[] Details = [new("full", "Full"), new("reduced", "Reduced", 0.7f, 3), new("low", "Low", 0.2f, 2, true)];
     // Played for hours by the owner; every other pair is offered as untested.
     static readonly string[] Tested = ["2560x1440/quality", "2560x1440/native"];

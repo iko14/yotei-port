@@ -41,6 +41,8 @@ constexpr Key KEYS[] = {
     {"display.presentMode", Kind::Text, "--present-mode"},
     {"display.gpu", Kind::Number, "--gpu"},
     {"display.vblankFrequency", Kind::Number, "--vblank-frequency"},
+    {"display.flipTicks", Kind::Number, "KYTY_FLIP_TICKS"},
+    {"display.maxFps", Kind::Number, "KYTY_MAX_FPS"},
     {"display.overlay", Kind::Flag, "--perf-overlay"},
     {"upscaling.dlss.enabled", Kind::Flag, "--fsr3-to-dlss"},
     {"upscaling.dlss.folder", Kind::Text, "--dlss-folder"},

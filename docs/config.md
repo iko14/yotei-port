@@ -27,7 +27,7 @@ These are the launcher's settings, not the built-in defaults.
 {
   "version": 1,
   "game": { "folder": "game", "updateFolder": "", "patch": "game_patch.json", "addContentFolder": "", "language": 1, "skipIntro": true, "userName": "Kyty" },
-  "display": { "width": 2560, "height": 1440, "fullscreen": true, "hideCursor": true, "hdr": false, "stretch": false, "presentMode": "Mailbox", "gpu": -1, "vblankFrequency": 60, "overlay": true },
+  "display": { "width": 2560, "height": 1440, "fullscreen": true, "hideCursor": true, "hdr": false, "stretch": false, "presentMode": "Mailbox", "gpu": -1, "vblankFrequency": 60, "flipTicks": 1, "maxFps": 0, "overlay": true },
   "upscaling": {
     "dlss": { "enabled": true, "folder": "", "preset": "" },
     "fsr": { "enabled": false, "model": "", "folder": "" },
@@ -63,6 +63,8 @@ These are the launcher's settings, not the built-in defaults.
 | `game.skipIntro` | Skips the emulator's splash screen and the game's logos and notices. |
 | `display.presentMode` | `Fifo`, `Mailbox` or `Immediate`. |
 | `display.gpu` | Number of the graphics card, `-1` for automatic. |
+| `display.flipTicks` | How often in one vblank period a finished frame can be shown. `4` suits a 240 Hz screen: a late frame waits 4 ms and not 17 ms. The game keeps its own 60 Hz. Also `KYTY_FLIP_TICKS`. |
+| `display.maxFps` | Shows no more frames per second than this, evenly spaced. `0`: no limit. Also `KYTY_MAX_FPS`. |
 | `upscaling.dlss` | Runs DLSS in place of the game's FSR3. `preset`: a letter from `A` to `O`. |
 | `upscaling.dlss.folder` | Folder with `nvngx_dlss.dll`. Not set: `dlss`, then the folder of `config.json`, then `dlss` next to the program. |
 | `upscaling.fsr.enabled` | Runs AMD's FSR library, with FSR 4 where the card can, in place of the game's FSR3. Not together with `upscaling.dlss.enabled`. Off by default; also `KYTY_FSR4=1`. |
