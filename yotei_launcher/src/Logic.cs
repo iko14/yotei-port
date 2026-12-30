@@ -119,7 +119,7 @@ public static class Logic
     }
 
     /// FSR 4 is on by itself only with AMD's cards, where it was tested, and only when its files are there.
-    public static bool LikesFsr4(Info info) => info.FsrDir != "" && Regex.IsMatch(info.Pc.Gpu, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase);
+    public static bool LikesFsr4(Info info) => info.FsrUpscales && Regex.IsMatch(info.Pc.Gpu, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase);
 
     // ---- game patch ----
     static string U32(int n) => Convert.ToHexString(BitConverter.GetBytes(n));

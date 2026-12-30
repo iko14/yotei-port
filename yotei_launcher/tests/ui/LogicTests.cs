@@ -198,9 +198,9 @@ static class LogicTests
         var small = Bytes(Logic.BuildPatch(With(x => x.Output = "1920x1080"), v)); // entry 15 of the table is its own render size there
         foreach (var (at, value) in Bytes(File_("v2.002-res1080-render-only.json"))) if (at < 0xDE01F1) Yes(small.ContainsKey(at), "the render size is at the player's place");
         var e = new Emulator();
-        JsonObject Fsr(string gpu, string dir) => e.Fill(new Settings(), new Info { Pc = new(gpu, "", 0, 0), FsrDir = dir }, false)["upscaling"]!["fsr"]!.AsObject();
-        Yes(Fsr("AMD Radeon RX 7900 XT", "fsr") is var on && on["enabled"]!.GetValue<bool>() && on["model"]!.ToString() == "int8-lite", "FSR 4 on AMD");
-        Yes(!Fsr("AMD Radeon RX 7900 XT", "").ContainsKey("enabled") && !Fsr("NVIDIA GeForce RTX 3070 Ti", "fsr").ContainsKey("enabled"), "FSR 4 only there");
+        JsonObject Fsr(string gpu, bool there) => e.Fill(new Settings(), new Info { Pc = new(gpu, "", 0, 0), FsrDir = "fsr", FsrUpscales = there }, false)["upscaling"]!["fsr"]!.AsObject();
+        Yes(Fsr("AMD Radeon RX 7900 XT", true) is var on && on["enabled"]!.GetValue<bool>() && on["model"]!.ToString() == "int8-lite", "FSR 4 on AMD");
+        Yes(!Fsr("AMD Radeon RX 7900 XT", false).ContainsKey("enabled") && !Fsr("NVIDIA GeForce RTX 3070 Ti", true).ContainsKey("enabled"), "FSR 4 only there");
         string Patch(string version) => e.Fill(new Settings(), new Info { GameVersion = version }, false)["game"]!["patch"]!.ToString();
         Yes(Patch("") == "game_patch.json" && Patch(v) == "game_patch.json" && Patch("01.700.000") == "", "no patch for an unknown version");
         Yes(Patches.Read("x.json", PatchFile("Fog", "100", "00", v), v) is { Fault: null, Picture: false } && Patches.Read("x.json", PatchFile("Fog", "100", "00"), v).Fault!.Contains(Logic.GameVersion), "extra patches go by the game's version");

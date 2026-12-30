@@ -36,6 +36,8 @@ namespace Yotei
         public string? Art; // the game's own key picture
         public string[] Gpus = [];
         public Pc Pc = new("", "", 0, 0);
+        /// The upscaler is there too, not only the loader and frame generation.
+        public bool FsrUpscales;
         public int Threads = Environment.ProcessorCount;
         public Pixels Screen = new(1920, 1080);
     }
@@ -116,7 +118,7 @@ namespace Yotei
         /// The model of FSR 4 that takes the place of the game's FSR 3, "" for the library's choice. Null: the game's own FSR 3 runs.
         public string? Fsr4(Info info)
         {
-            if (info.FsrDir == "" || !(Config.Fsr4(config) ?? Logic.LikesFsr4(info))) return null;
+            if (!info.FsrUpscales || !(Config.Fsr4(config) ?? Logic.LikesFsr4(info))) return null;
             var model = Config.Fsr4Model(config);
             return model == "" && Config.Fsr4(config) == null ? "int8-lite" : model;
         }
@@ -206,6 +208,7 @@ namespace Yotei
             string First(string file, string own, string usual) => (own != "" ? [Full(own)] : new[] { Path.Combine(Root, usual), Root }).FirstOrDefault(p => File.Exists(Path.Combine(p, file))) ?? "";
             info.DlssDir = First("nvngx_dlss.dll", s.DlssDir, "dlss");
             info.FsrDir = First("amd_fidelityfx_loader_vk.dll", s.FsrDir, "fsr");
+            info.FsrUpscales = info.FsrDir != "" && File.Exists(Path.Combine(info.FsrDir, "amd_fidelityfx_upscaler_vk.dll"));
             info.Patches = Patches.Load(Path.Combine(Root, "game_patches"), info.PatchVersion);
             info.Gpus = Gpus();
             info.Pc = FindPc(info.Gpus);

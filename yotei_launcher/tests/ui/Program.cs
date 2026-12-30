@@ -124,7 +124,7 @@ static class Tests
             var folder = Directory.CreateDirectory(Path.Combine(Emulator.Root, "game_patches")).FullName;
             foreach (var (file, name, at) in new[] { ("fog.json", "Less fog", "100"), ("no_fog.json", "No fog", "100"), ("lock.json", "Render at 1280x720", "D5E33C") }) File.WriteAllText(Path.Combine(folder, file), LogicTests.PatchFile(name, at, "0011"));
         }
-        if (flags.Contains("fsr")) File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(Emulator.Root, "fsr")).FullName, "amd_fidelityfx_loader_vk.dll"), "");
+        if (flags.Contains("fsr")) foreach (var file in new[] { "amd_fidelityfx_loader_vk.dll", "amd_fidelityfx_upscaler_vk.dll" }) File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(Emulator.Root, "fsr")).FullName, file), "");
         var model = new Model();
         if (!flags.Contains("empty") && !flags.Contains("fresh") && File.Exists(mine)) model.Use(Settings.Parse(File.ReadAllText(mine)));
         if (flags.Contains("patches")) model.S.Patches = ["fog.json", "lock.json"];

@@ -28,6 +28,7 @@ public static class Updates
         [
             ("Kits/FidelityFX/signedbin/amd_fidelityfx_loader_vk.dll", "amd_fidelityfx_loader_vk.dll"),
             ("Kits/FidelityFX/signedbin/amd_fidelityfx_framegeneration_vk.dll", "amd_fidelityfx_framegeneration_vk.dll"),
+            ("Kits/FidelityFX/signedbin/amd_fidelityfx_upscaler_vk.dll", "amd_fidelityfx_upscaler_vk.dll"),
             ("docs/license.md", "LICENSE-AMD-FidelityFX.md"),
         ],
         "amd_fidelityfx_framegeneration_vk.dll", "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/main/docs/license.md", false);

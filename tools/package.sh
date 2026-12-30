@@ -20,10 +20,12 @@ fetch() { curl -fsSL --retry 3 -o "$out/fsr/$2" "$amd/$1"; }
 fetch Kits/FidelityFX/signedbin/amd_fidelityfx_loader_vk.dll amd_fidelityfx_loader_vk.dll & a=$!
 fetch Kits/FidelityFX/signedbin/amd_fidelityfx_framegeneration_vk.dll amd_fidelityfx_framegeneration_vk.dll & b=$!
 fetch docs/license.md LICENSE-AMD-FidelityFX.md & c=$!
-wait $a; wait $b; wait $c
+fetch Kits/FidelityFX/signedbin/amd_fidelityfx_upscaler_vk.dll amd_fidelityfx_upscaler_vk.dll & d=$!
+wait $a; wait $b; wait $c; wait $d
 (cd "$out/fsr" && sha256sum -c - <<'SUMS'
 38a56a01fb3565c0757d9f5c1e4e69de4b65e5f2e5769b323b200dc1f142bab9  amd_fidelityfx_loader_vk.dll
 d002dabff8c5e71eaa715fc99438cd4dc81230262a7897b16bc402efec3498b4  amd_fidelityfx_framegeneration_vk.dll
+4a7e895af6e0b615d40a84d59eb8c2b1054ad91cdd0c739567940270d51bdab7  amd_fidelityfx_upscaler_vk.dll
 SUMS
 )
 
