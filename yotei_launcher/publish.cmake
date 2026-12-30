@@ -2,7 +2,8 @@
 set(ENV{UseArtifactsOutput} true)
 set(ENV{ArtifactsPath} "${WORK}")
 # The native compiler finds Visual Studio with vswhere.exe, but only looks for it in the PATH.
-set(ENV{PATH} "$ENV{ProgramFiles\(x86\)}\\Microsoft Visual Studio\\Installer;$ENV{PATH}")
+set(program_files "ProgramFiles(x86)")
+set(ENV{PATH} "$ENV{${program_files}}\\Microsoft Visual Studio\\Installer;$ENV{PATH}")
 set(icon "")
 if(ICON)
 	set(icon "-p:ApplicationIcon=${ICON}")
