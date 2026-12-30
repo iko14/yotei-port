@@ -13,7 +13,7 @@ public static class Config
     static readonly (string Key, string Path)[] Places =
     [
         ("updateDir", "game.updateFolder"), ("language", "game.language"), ("skipIntro", "game.skipIntro"),
-        ("fullscreen", "display.fullscreen"), ("hdr", "display.hdr"), ("stretch", "display.stretch"), ("presentMode", "display.presentMode"), ("gpu", "display.gpu"), ("overlay", "display.overlay"),
+        ("fullscreen", "display.fullscreen"), ("hdr", "display.hdr"), ("stretch", "display.stretch"), ("presentMode", "display.presentMode"), ("gpu", "display.gpu"), ("flipTicks", "display.flipTicks"), ("maxFps", "display.maxFps"), ("overlay", "display.overlay"),
         ("dlssDir", "upscaling.dlss.folder"), ("dlssPreset", "upscaling.dlss.preset"), ("fsrDir", "upscaling.fsr.folder"),
         ("frameGen", "upscaling.frameGeneration.enabled"), ("frameGenMax", "upscaling.frameGeneration.maxPercent"),
         ("rayTracing", "graphics.rayTracing"), ("textureSkip", "graphics.skipTextureLevels"),
@@ -79,6 +79,12 @@ public static class Config
         if (to["upscaling"]?["fsr"] is not JsonObject fsr || Fsr4(to) != null) return;
         fsr["enabled"] = true;
         if (Fsr4Model(to) == "") fsr["model"] = "int8-lite";
+    }
+    /// Without it other pictures shine through moving things on AMD's cards. An edit by hand stays.
+    public static void UseImageFills(JsonObject to)
+    {
+        if (to["environment"] is not JsonObject) to["environment"] = new JsonObject();
+        if (to["environment"]!["KYTY_IMAGE_FILLS"] == null) to["environment"]!["KYTY_IMAGE_FILLS"] = "1";
     }
     static string? Word(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
 

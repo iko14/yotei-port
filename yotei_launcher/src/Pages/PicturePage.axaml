@@ -33,6 +33,9 @@
         <ui:Row x:Name="Fps" Title="Frame rate limit" Help="The game's Quality mode stops at 30. 60 lifts that." Warn="{Binding VersionWarn}" Usable="{Binding AllPatches}">
           <ListBox Classes="seg" ItemsSource="{x:Static ui:PicturePage.Limits}" ui:Pick.Value="{Binding S.Fps}"/>
         </ui:Row>
+        <ui:Row x:Name="EvenFrames" Title="Even frame times" Help="{Binding EvenHelp}">
+          <CheckBox AutomationProperties.Name="Even frame times" IsChecked="{Binding Even}"/>
+        </ui:Row>
         <ui:Row x:Name="FrameGen" Title="Frame generation" Help="{Binding FrameGenHelp}" Warn="{Binding FrameGenWarn}">
           <Panel>
             <CheckBox IsVisible="{Binding HasFsr}" AutomationProperties.Name="Frame generation" IsChecked="{Binding RealFrameGen}"/>

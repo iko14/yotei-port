@@ -19,7 +19,9 @@ Work in progress, but playable. Tested on one PC: RTX 3070 Ti 8 GB, Ryzen 7 5700
 
 These are real frames, without generated ones, from our own play sessions. Your numbers will differ.
 
-This fork is tuned on an RX 7900 XT 20 GB, Ryzen 7 9800X3D, 32 GB RAM. It aims for at least 30 FPS and prefers a good picture over more frames: output 3840x2160, rendered at 2560x1440 with FSR 4 Lite, full detail, ray tracing. At one place in the field it held an even 34 FPS there, with `flipTicks` 4 and `maxFps` 34 on a 240 Hz screen. Long sessions and fights are not measured. See [docs/config.md](docs/config.md).
+This fork is tuned on an RX 7900 XT 20 GB, Ryzen 7 9800X3D, 32 GB RAM. It aims for at least 30 FPS and prefers a good picture over more frames. With an AMD card the launcher sets this up by itself at the first start, and again with "Suggest for this PC":
+- Output 3840x2160, rendered at 2560x1440 with FSR 4 Lite, full detail, ray tracing, no generated frames, even frame times. At one place in the field it held an even 34 FPS on a 240 Hz screen. Long sessions and fights are not measured.
+- On screens below 200 Hz the limit is 30 FPS. AMD cards slower than an RX 7900 or RX 9070 render at 1920x1080 for a 4K picture. Both are estimates, not tests.
 
 > [!INFO]
 > Help Needed, If you played long enough that made your shaderlist bigger be a good guy and open a PR for it to help new players with a smoother gameplay
@@ -28,7 +30,7 @@ This fork is tuned on an RX 7900 XT 20 GB, Ryzen 7 9800X3D, 32 GB RAM. It aims f
 **Picture**
 - DLSS in place of the game's FSR 3 (`--fsr3-to-dlss`)
 - FSR 4 in place of the game's FSR 3 (`upscaling.fsr.enabled`). The launcher turns it on by itself with an AMD card, with the lite model
-- Even frame pacing on fast screens (`display.flipTicks`, `display.maxFps`)
+- Even frame times (`display.flipTicks`, `display.maxFps`), a switch in the launcher and on by itself with an AMD card
 - Ray tracing on the GPU's own hardware (`--native-rt`)
 - Frame generation with AMD FidelityFX (`--frame-generation`)
 - Patches for the resolution and the 30 FPS cap of the Quality mode, see [game_patches](game_patches/README.md)

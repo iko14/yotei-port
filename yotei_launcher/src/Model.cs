@@ -117,9 +117,9 @@ public sealed partial class Model : INotifyPropertyChanged
     }
     public void SaveIfWaiting() { if (saving.IsEnabled) Save(); }
 
-    public async Task Load(Pixels screen)
+    public async Task Load(Pixels screen, int hz = 60)
     {
-        Info.Screen = screen;
+        (Info.Screen, Info.Hz) = (screen, hz);
         Directory.CreateDirectory(Emulator.GameFolder);
         var taken = !File.Exists(Emulator.ConfigFile);
         var saved = Read();
@@ -160,7 +160,7 @@ public sealed partial class Model : INotifyPropertyChanged
             var settings = S;
             var info = await Task.Run(() => Emulator.Look(settings));
             if (closed || settings != S) return;
-            info.Screen = Info.Screen;
+            (info.Screen, info.Hz) = (Info.Screen, Info.Hz);
             Info = info;
             if (!S.Suggested && Ready) { S.Suggested = true; Logic.Suggest(S, info); }
             Refresh();

@@ -45,7 +45,7 @@ public static class Logic
     public static readonly Scale[] Scales = [new("native", "Native", 1), new("quality", "Quality", 0.7), new("twothirds", "Two thirds", 2 / 3.0), new("balanced", "Balanced", 0.6), new("performance", "Performance", 0.5)];
     public static readonly Detail[] Details = [new("full", "Full"), new("reduced", "Reduced", 0.7f, 3), new("low", "Low", 0.2f, 2, true)];
     // Played for hours by the owner; every other pair is offered as untested.
-    static readonly string[] Tested = ["2560x1440/quality", "2560x1440/native"];
+    static readonly string[] Tested = ["2560x1440/quality", "2560x1440/native", "3840x2160/twothirds"];
 
     public static readonly GameControl[] Controls =
     [
@@ -116,10 +116,20 @@ public static class Logic
         s.FrameGenMax = 20;
         s.Fps = 60;
         s.ShaderThreads = Math.Max(1, info.Threads / 2);
+        (s.FlipTicks, s.MaxFps) = (1, 0);
+        if (!IsAmd(info)) return;
+        // What was played on an RX 7900 XT: at least 30 frames, evenly spaced, and a good picture before more frames. Slower cards draw less for a 4K picture.
+        if (s.Output == "3840x2160") s.Scale = Regex.IsMatch(gpu, @"RX\s?(79\d\d|90[78]\d)", RegexOptions.IgnoreCase) ? "twothirds" : "performance";
+        (s.FrameGen, s.AsyncCompute, s.OcclusionQueries) = (false, true, false);
+        KeepEven(s, info.Hz);
     }
 
+    /// Even times between frames: every 7th picture of a 240 Hz screen, and 30 frames on slower ones, which most of them can divide.
+    public static void KeepEven(Settings s, int hz) => (s.FlipTicks, s.MaxFps) = (4, hz >= 200 ? 34 : 30);
+    public static bool IsAmd(Info info) => Regex.IsMatch(info.Pc.Gpu, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase);
+
     /// FSR 4 is on by itself only with AMD's cards, where it was tested, and only when its files are there.
-    public static bool LikesFsr4(Info info) => info.FsrUpscales && Regex.IsMatch(info.Pc.Gpu, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase);
+    public static bool LikesFsr4(Info info) => info.FsrUpscales && IsAmd(info);
 
     // ---- game patch ----
     static string U32(int n) => Convert.ToHexString(BitConverter.GetBytes(n));

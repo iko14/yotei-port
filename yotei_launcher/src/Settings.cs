@@ -24,7 +24,7 @@ public sealed class Settings : INotifyPropertyChanged
     bool frameGen = true, rayTracing = true, fullscreen = true, hdr, stretch, backup = true, minimize = true, audio3d, skipIntro = true, overlay = true, logs,
         trophyNotice = true, above, amdCpu, checkUpdates = true, suggested, leaveOutDraws = true, skipNonPausing = true,
         asyncCompute, tessellation, lastParticleCount, occlusionQueries = true, asyncEarlyLabels = true, fastImageClears = true, narrowImageStages = true, skipEmptySubmits = true, loadInPlace = true, rayTracingEarly = true, uniformDescriptors = true, vectorLoads = true, backgroundShaders = true;
-    int fps = 60, textureSkip = 1, gpu = -1, language = 1, upscaleGuard = 1, emitterLoads = 3, chunks;
+    int fps = 60, textureSkip = 1, gpu = -1, language = 1, upscaleGuard = 1, emitterLoads = 3, chunks, flipTicks = 1, maxFps;
     double frameGenMax = 20, mouseSpeed = 1, vibration = 100, speaker = 50, trophySeconds = 6, shaderThreads = 8, waitWords = 90000, drawWords = 90000, sumWords = 270000, drawSpin = 100, protectGapPages = 64, uploadGapPages = 32;
     string[] patches = [];
     Dictionary<string, string> keys = Logic.Preset("mouse"), padKeys = Logic.Preset("pad");
@@ -52,6 +52,9 @@ public sealed class Settings : INotifyPropertyChanged
     public bool Hdr { get => hdr; set => Set(ref hdr, value); }
     public bool Stretch { get => stretch; set => Set(ref stretch, value); }
     public string PresentMode { get => presentMode; set => Set(ref presentMode, value ?? presentMode); }
+    /// How often in a 60th of a second a finished frame can be shown, and the most frames per second (0: no limit). Together they keep the time between frames even.
+    public int FlipTicks { get => flipTicks; set => Set(ref flipTicks, value); }
+    public int MaxFps { get => maxFps; set => Set(ref maxFps, value); }
     public int Gpu { get => gpu; set => Set(ref gpu, value); }
     /// Control id -> key or controller button. Replace the whole table to change it, so that everybody hears of it.
     public Dictionary<string, string> Keys { get => keys; set => Set(ref keys, value); }
@@ -131,11 +134,11 @@ public sealed class Settings : INotifyPropertyChanged
     static readonly Dictionary<string, (double Low, double High)> Ranges = new()
     {
         ["frameGenMax"] = (1, 100), ["textureSkip"] = (0, 4), ["mouseSpeed"] = (0.1, 5), ["vibration"] = (0, 100), ["speaker"] = (0, 100),
-        ["shaderThreads"] = (1, 64), ["trophySeconds"] = (5, 10), ["language"] = (0, 30), ["gpu"] = (-1, 16),
+        ["shaderThreads"] = (1, 64), ["trophySeconds"] = (5, 10), ["language"] = (0, 30), ["gpu"] = (-1, 16), ["flipTicks"] = (1, 16), ["maxFps"] = (0, 1000),
         ["waitWords"] = (0, 1000000), ["drawWords"] = (0, 1000000), ["sumWords"] = (0, 1000000),
         ["upscaleGuard"] = (0, 2), ["emitterLoads"] = (0, 3), ["drawSpin"] = (0, 1000), ["protectGapPages"] = (0, 1024), ["uploadGapPages"] = (0, 256), ["chunks"] = (0, 2),
     };
-    static readonly string[] Whole = ["textureSkip", "language", "gpu", "upscaleGuard", "emitterLoads", "chunks"];
+    static readonly string[] Whole = ["flipTicks", "maxFps", "textureSkip", "language", "gpu", "upscaleGuard", "emitterLoads", "chunks"];
 
     /// A damaged or older settings file must never stop the launcher: bad values fall back one by one.
     public static Settings Parse(string text) => Config.Parse(text) is { } saved ? Parse(saved) : new Settings();

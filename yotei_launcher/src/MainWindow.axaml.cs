@@ -83,7 +83,7 @@ public partial class MainWindow : Window
             if (room.Width < Width || room.Height < Height) { MinWidth = Math.Min(MinWidth, room.Width); MinHeight = Math.Min(MinHeight, room.Height); Width = Math.Min(Width, room.Width); Height = Math.Min(Height, room.Height); }
             // It was centred with its full size: on a small screen the top bar would be out of reach.
             Position = screen.WorkingArea.CenterRect(new PixelRect(PixelSize.FromSize(new Size(Width, Height), screen.Scaling))).Position;
-            if (!loaded) await model.Try(() => model.Load(new(screen.Bounds.Width, screen.Bounds.Height)));
+            if (!loaded) await model.Try(() => model.Load(new(screen.Bounds.Width, screen.Bounds.Height), Refresh(TryGetPlatformHandle()?.Handle ?? 0)));
         }
         else if (!loaded) await model.Try(() => model.Load(new(1920, 1080)));
         if (closed) return;
@@ -256,6 +256,18 @@ public partial class MainWindow : Window
         }
     }
 
+    /// Pictures per second of the screen that the window is on.
+    static int Refresh(nint window)
+    {
+        var at = GetDC(window);
+        if (at == 0) return 60;
+        var hz = GetDeviceCaps(at, 116); // VREFRESH, 0 and 1 are "the usual"
+        ReleaseDC(window, at);
+        return hz > 1 ? hz : 60;
+    }
+    [DllImport("user32.dll")] static extern nint GetDC(nint window);
+    [DllImport("user32.dll")] static extern int ReleaseDC(nint window, nint at);
+    [DllImport("gdi32.dll")] static extern int GetDeviceCaps(nint at, int what);
     [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr process, nint min, nint max);
 
     /// The game needs the memory: minimize, drop the page and its pictures, hand everything back.

@@ -31,7 +31,7 @@ public partial class PicturePage : Page
     {
         var (m, before) = (M, M.S.Copy());
         Logic.Suggest(m.S, m.Info);
-        m.Toast("Set from your card and screen. An estimate, not a test.", "Undo", () => { m.Use(before); m.Save(); });
+        m.Toast(Logic.IsAmd(m.Info) && Logic.IsTested(m.S) ? "Set as it was tested on an RX 7900 XT." : "Set from your card and screen. An estimate, not a test.", "Undo", () => { m.Use(before); m.Save(); });
     }
 }
 
@@ -57,12 +57,14 @@ public sealed partial class Model
     public string? UpscalerWarn => HasDlss || HasFsr4 ? null : $"DLSS is not here yet, so {UpscalerName} is used.";
     public bool AsksDlss => !HasDlss && !HasFsr4;
     public bool ShowsFsr4 => !HasDlss && HasFsr4;
-    public string UpscalerHelp => ShowsFsr4 ? "Makes the full picture out of the smaller one. Runs in place of the game's own FSR 3." : HasDlss ? "DLSS needs an NVIDIA RTX card. FSR 3 is the game's own and runs on every card." : "Needs an NVIDIA RTX card. Comes from NVIDIA, under NVIDIA's licence.";
+    public string UpscalerHelp => ShowsFsr4 ? "Makes the full picture out of the smaller one. Made by AMD." : HasDlss ? "DLSS needs an NVIDIA RTX card. FSR 3 is the game's own and runs on every card." : "Needs an NVIDIA RTX card. Comes from NVIDIA, under NVIDIA's licence.";
     public string? FrameGenWarn => HasFsr ? null : "Its files from AMD are not here yet.";
     public string FrameGenHelp => HasFsr ? "Puts calculated frames between real ones. Looks smoother, but input reacts half a frame later." : "Puts calculated frames between real ones. Comes from AMD, under AMD's licence.";
 
     // What really runs is shown. The player's own choice stays saved for the day the files are there.
     public string RealUpscaler { get => HasDlss ? S.Upscaler : "game"; set { if (HasDlss) S.Upscaler = value; } }
+    public bool Even { get => S.MaxFps > 0; set { if (value) Logic.KeepEven(S, Info.Hz); else (S.FlipTicks, S.MaxFps) = (1, 0); } }
+    public string EvenHelp => Even ? $"Shows at most {S.MaxFps} frames per second, evenly spaced. Turn it off for more, but uneven ones." : "Fewer frames, but evenly spaced. Moves more calmly.";
     public bool RealFrameGen { get => Generates; set { if (HasFsr) S.FrameGen = value; } }
 
     // ---- the stage ----

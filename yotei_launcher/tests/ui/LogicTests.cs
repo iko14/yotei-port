@@ -46,7 +46,7 @@ static class LogicTests
         var full = new Settings
         {
             EmulatorExe = "versions/0.3.0/kyty_emulator.exe", GameDir = "F:\\Spiele\\Yōtei", UpdateDir = "F:\\Spiele\\new", DlssDir = "D:\\d", FsrDir = "mine/fsr", Output = "1920x1080", Scale = "balanced", Upscaler = "game", DlssPreset = "K", Fps = 30, FrameGen = false, FrameGenMax = 55,
-            RayTracing = false, Detail = "low", TextureSkip = 3, Fullscreen = false, Hdr = true, Stretch = true, PresentMode = "Fifo", Gpu = 1, MouseLook = "never", MouseSpeed = 1.3, LightMode = "mine", LightColor = "#112233", Vibration = 40, Speaker = 10,
+            RayTracing = false, Detail = "low", TextureSkip = 3, Fullscreen = false, Hdr = true, Stretch = true, PresentMode = "Fifo", FlipTicks = 2, MaxFps = 40, Gpu = 1, MouseLook = "never", MouseSpeed = 1.3, LightMode = "mine", LightColor = "#112233", Vibration = 40, Speaker = 10,
             Backup = false, Minimize = false, Language = 4, Audio = "Headphones", Audio3d = true, SkipIntro = false, Overlay = false, Logs = true, TrophyNotice = false, TrophySeconds = 9, Above = true, Compile = "never", ShaderThreads = 15, AmdCpu = true,
             Extra = "--flush-draws 5 --mic \"My mic\"", CheckUpdates = false, Suggested = true, Patches = ["a.json"], WaitWords = 1000, DrawWords = 2000, SumWords = 3000, LeaveOutDraws = false, SkipNonPausing = false,
             AsyncCompute = true, Tessellation = true, LastParticleCount = true, OcclusionQueries = false, AsyncEarlyLabels = false, FastImageClears = false, NarrowImageStages = false, SkipEmptySubmits = false, LoadInPlace = false, RayTracingEarly = false, UniformDescriptors = false, VectorLoads = false, BackgroundShaders = false,
@@ -201,6 +201,8 @@ static class LogicTests
         JsonObject Fsr(string gpu, bool there) => e.Fill(new Settings(), new Info { Pc = new(gpu, "", 0, 0), FsrDir = "fsr", FsrUpscales = there }, false)["upscaling"]!["fsr"]!.AsObject();
         Yes(Fsr("AMD Radeon RX 7900 XT", true) is var on && on["enabled"]!.GetValue<bool>() && on["model"]!.ToString() == "int8-lite", "FSR 4 on AMD");
         Yes(!Fsr("AMD Radeon RX 7900 XT", false).ContainsKey("enabled") && !Fsr("NVIDIA GeForce RTX 3070 Ti", true).ContainsKey("enabled"), "FSR 4 only there");
+        JsonNode? Fills(string gpu) => e.Fill(new Settings(), new Info { Pc = new(gpu, "", 0, 0) }, false)["environment"]?["KYTY_IMAGE_FILLS"];
+        Yes(Fills("AMD Radeon RX 7900 XT")?.ToString() == "1" && Fills("NVIDIA GeForce RTX 3070 Ti") == null, "image fills on AMD");
         string Patch(string version) => e.Fill(new Settings(), new Info { GameVersion = version }, false)["game"]!["patch"]!.ToString();
         Yes(Patch("") == "game_patch.json" && Patch(v) == "game_patch.json" && Patch("01.700.000") == "", "no patch for an unknown version");
         Yes(Patches.Read("x.json", PatchFile("Fog", "100", "00", v), v) is { Fault: null, Picture: false } && Patches.Read("x.json", PatchFile("Fog", "100", "00"), v).Fault!.Contains(Logic.GameVersion), "extra patches go by the game's version");
@@ -257,6 +259,14 @@ static class LogicTests
         Yes(small.Output == "1920x1080" && small.Upscaler == "game" && !small.RayTracing && small.TextureSkip == 2, "small card");
         Yes(Best("AMD Radeon RX 6800 XT", 16, 3840, 2160).RayTracing, "RX 6800");
         Yes(Best("AMD Radeon RX 580 Series", 8, 1366, 768) is { Output: "1280x720", RayTracing: false }, "RX 580");
+
+        // AMD: what was played on an RX 7900 XT.
+        static Settings Amd(string gpu, int vram, int w, int h, int hz) { var x = new Settings(); Logic.Suggest(x, new Info { Pc = new(gpu, "", vram, 32), Screen = new(w, h), Hz = hz, Threads = 16, FsrDir = "x", FsrUpscales = true }); return x; }
+        var played = Amd("AMD Radeon RX 7900 XT", 20, 3840, 2160, 240);
+        Yes(played is { Output: "3840x2160", Scale: "twothirds", Detail: "full", Upscaler: "game", FrameGen: false, RayTracing: true, TextureSkip: 0, AsyncCompute: true, OcclusionQueries: false, FlipTicks: 4, MaxFps: 34, Fps: 60, ShaderThreads: 8 } && Logic.IsTested(played), "the tested setup");
+        Yes(Amd("AMD Radeon RX 6800", 16, 3840, 2160, 60) is { Output: "3840x2160", Scale: "performance", MaxFps: 30, FrameGen: false }, "a slower AMD card");
+        Yes(Amd("AMD Radeon RX 7900 XT", 20, 2560, 1440, 144) is { Output: "2560x1440", Scale: "quality", MaxFps: 30 }, "a 1440p screen");
+        Yes(Best("NVIDIA GeForce RTX 4090", 24, 3840, 2160) is { MaxFps: 0, FlipTicks: 1, FrameGen: true, Scale: "quality" }, "other cards as before");
 
         // Every preset key is unique and allowed.
         foreach (var name in new[] { "mouse", "kyty", "pad" })

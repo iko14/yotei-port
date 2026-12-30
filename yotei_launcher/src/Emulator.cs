@@ -40,6 +40,8 @@ namespace Yotei
         public bool FsrUpscales;
         public int Threads = Environment.ProcessorCount;
         public Pixels Screen = new(1920, 1080);
+        /// Pictures per second of that screen.
+        public int Hz = 60;
     }
 
     /// Finds, starts and watches the emulator, and looks after config.json and the saves. Never writes into the game.
@@ -112,6 +114,7 @@ namespace Yotei
             // The emulator does not start with a patch for another version. Without one, an unknown version runs as it is.
             if (!Logic.Knows(info.PatchVersion)) next["game"]!["patch"] = "";
             if (Logic.LikesFsr4(info)) Config.UseFsr4(next);
+            if (Logic.IsAmd(info)) Config.UseImageFills(next);
             return next;
         }
 
