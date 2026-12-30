@@ -1332,6 +1332,17 @@ TextureCache::OverlapResult TextureCache::ResolveOverlap(const ImageInfo& reques
 	const uint32_t cached_block    = cached.info.bytes_per_block * cached.info.samples;
 	if (requested.data.address == cached.info.data.address &&
 	    requested.BlockExtent() == cached.info.BlockExtent() && requested_block == cached_block) {
+		// PPSA26344 gives the memory of a stencil plane to an image with six levels, whose level 0 lies
+		// behind its small ones. Neither holds the other's texels, and taking them for one image makes
+		// another copy in every frame.
+		if (requested.tile_mode == cached.info.tile_mode &&
+		    requested.resources.levels != cached.info.resources.levels &&
+		    requested.mip_layout[0].offset != cached.info.mip_layout[0].offset) {
+			if (safe_to_delete) {
+				FreeImage(cached_id, true);
+			}
+			return {merged_id};
+		}
 		if (const auto depth_id = ResolveDepthOverlap(requested, binding, cached_id)) {
 			return {depth_id};
 		}

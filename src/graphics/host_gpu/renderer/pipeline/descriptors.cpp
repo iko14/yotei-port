@@ -2012,45 +2012,57 @@ void RenderExecutor::PrepareGraphicsBindings(std::span<PreparedBindings* const> 
 	if (uses_image_heap) {
 		m_context.GetImageHeap().Rebind(*this);
 	}
-	for (auto* stage: stages) {
-		RebindImages(*stage);
-	}
 	auto& cache = m_context.GetTextureCache();
-	for (auto& target: std::span {targets.colors, targets.color_count}) {
-		EXIT_IF(!target.image_id);
-		auto& old_image = cache.m_slot_images[target.image_id];
-		if (!old_image.registered || old_image.binding.needs_rebind) {
-			old_image.binding = {};
-			target.desc.view_info.base_level = target.guest_mip_level;
-			target.desc.view_info.base_layer = target.guest_array_layer;
-			// A clear that is found with it is in the image's format, not in the view of a packed target.
-			const auto view_format = std::exchange(target.desc.view_info.format, target.desc.info.pixel_format);
-			target.image_id = cache.FindImage(target.desc);
-			target.desc.view_info.format = view_format;
-			BindRenderTarget(target.image_id);
-			m_target_registers.known = false;
-			m_pass.number            = 0;
+	// Finding an image can replace one that was found before it, so look until all of them stay.
+	const auto stale = [&](ImageId id) {
+		const auto* image = cache.m_slot_images.try_get(id);
+		return image == nullptr || !image->registered || image->binding.needs_rebind;
+	};
+	const auto images_stay = [&] {
+		return std::ranges::all_of(stages, [&](const PreparedBindings* stage) {
+			return std::ranges::none_of(stage->images, [&](const TextureBinding& binding) {
+				return binding.image_id && stale(binding.image_id);
+			});
+		});
+	};
+	constexpr uint32_t MaxRounds = 4;
+	for (uint32_t round = 0;; round++) {
+		for (auto* stage: stages) {
+			RebindImages(*stage);
 		}
-	}
-	// A sampled view can grow the depth image into a larger one at the same address.
-	if (auto& depth = targets.depth; depth.image_id) {
-		auto& old_image = cache.m_slot_images[depth.image_id];
-		if (!old_image.registered || old_image.binding.needs_rebind) {
-			old_image.binding = {};
-			depth.image_id    = cache.FindImage(depth.desc);
-			BindRenderTarget(depth.image_id);
-			m_target_registers.known = false;
-			m_pass.number            = 0;
-			// Depth found again from a color copy frees the image a binding of this draw holds.
-			for (auto* stage: stages) {
-				for (const auto& binding: stage->images) {
-					const auto* bound = cache.m_slot_images.try_get(binding.image_id);
-					if (binding.image_id &&
-					    (bound == nullptr || !bound->registered || bound->binding.needs_rebind)) {
-						EXIT("TextureCache: depth target rediscovery replaced a bound image\n");
-					}
-				}
+		for (auto& target: std::span {targets.colors, targets.color_count}) {
+			EXIT_IF(!target.image_id);
+			auto& old_image = cache.m_slot_images[target.image_id];
+			if (!old_image.registered || old_image.binding.needs_rebind) {
+				old_image.binding = {};
+				target.desc.view_info.base_level = target.guest_mip_level;
+				target.desc.view_info.base_layer = target.guest_array_layer;
+				// A clear that is found with it is in the image's format, not in the view of a packed target.
+				const auto view_format =
+				    std::exchange(target.desc.view_info.format, target.desc.info.pixel_format);
+				target.image_id = cache.FindImage(target.desc);
+				target.desc.view_info.format = view_format;
+				BindRenderTarget(target.image_id);
+				m_target_registers.known = false;
+				m_pass.number            = 0;
 			}
+		}
+		auto& depth = targets.depth;
+		if (!depth.image_id || !stale(depth.image_id)) {
+			break;
+		}
+		// A sampled view can grow the depth image into a larger one at the same address.
+		cache.m_slot_images[depth.image_id].binding = {};
+		depth.image_id = cache.FindImage(depth.desc);
+		BindRenderTarget(depth.image_id);
+		m_target_registers.known = false;
+		m_pass.number            = 0;
+		// Depth found again from a color copy frees the image a binding of this draw holds.
+		if (images_stay()) {
+			break;
+		}
+		if (round + 1u == MaxRounds) {
+			EXIT("TextureCache: depth target rediscovery replaced a bound image\n");
 		}
 	}
 	// Discovery can read back PS5 metadata and submit the scheduler. Reserve draw buffers only
