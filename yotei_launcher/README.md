@@ -3,7 +3,7 @@
 Starts your own copy of Ghost of Yōtei (PPSA26344, version 1.512 or 2.002) in the KytyPS5 emulator. No typing.
 
 - **Play** shows the picture settings and input device. Click an underlined value to change it. The launcher backs up your save before each start unless you turn that off.
-- **Picture**: a suggestion for your PC, output resolution, render size, DLSS or FSR 3, frame generation (on/off and how many), ray tracing, detail, HDR, full screen.
+- **Picture**: a suggestion for your PC, output resolution, render size, DLSS, FSR 4 or FSR 3, frame generation (on/off and how many), ray tracing, detail, HDR, full screen.
 - **Controls**: the controller with every button's job around it. Click one and press the key, mouse button or controller button you want. Ready layouts, mouse camera, light bar colour, vibration, speaker, battery, button test.
 - **Trophies**: the game's list with what you have unlocked. Hidden ones stay hidden until you click them.
 - **Saves**: copies, and bringing one back. Nothing is ever deleted.

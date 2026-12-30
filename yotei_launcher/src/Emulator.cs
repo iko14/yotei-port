@@ -109,7 +109,16 @@ namespace Yotei
             Config.Write(next, s, info.AskedGame == s.GameDir ? Short(info.GameDir) : "", padConnected);
             // The emulator does not start with a patch for another version. Without one, an unknown version runs as it is.
             if (!Logic.Knows(info.PatchVersion)) next["game"]!["patch"] = "";
+            if (Logic.LikesFsr4(info)) Config.UseFsr4(next);
             return next;
+        }
+
+        /// The model of FSR 4 that takes the place of the game's FSR 3, "" for the library's choice. Null: the game's own FSR 3 runs.
+        public string? Fsr4(Info info)
+        {
+            if (info.FsrDir == "" || !(Config.Fsr4(config) ?? Logic.LikesFsr4(info))) return null;
+            var model = Config.Fsr4Model(config);
+            return model == "" && Config.Fsr4(config) == null ? "int8-lite" : model;
         }
 
         /// Writes config.json and the game patch that belongs to it.

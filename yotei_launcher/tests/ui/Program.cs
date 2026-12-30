@@ -2,7 +2,7 @@
 // clicks                                clicks and keys through all pages
 // controls [folder]                     the Controls page in detail, with pictures of its states if there is a folder
 // updates [real|shots <folder>]         new versions and downloads, see UpdatesTests.cs
-// shots <folder> <page>[@WxH][+flag]... pictures of pages, without a window on the screen. Flags: pad fresh empty (no emulator either) old (an emulator without a version) patches (three, one chosen, one that does not fit) running failed other newer (game version 2.002) advanced (System unfolded, to=<row>)
+// shots <folder> <page>[@WxH][+flag]... pictures of pages, without a window on the screen. Flags: pad fsr fresh empty (no emulator either) old (an emulator without a version) patches (three, one chosen, one that does not fit) running failed other newer (game version 2.002) advanced (System unfolded, to=<row>)
 //                                       Reads the folders in the player's own settings, writes only into a temporary folder.
 using System.Text.Json.Nodes;
 using Avalonia;
@@ -124,6 +124,7 @@ static class Tests
             var folder = Directory.CreateDirectory(Path.Combine(Emulator.Root, "game_patches")).FullName;
             foreach (var (file, name, at) in new[] { ("fog.json", "Less fog", "100"), ("no_fog.json", "No fog", "100"), ("lock.json", "Render at 1280x720", "D5E33C") }) File.WriteAllText(Path.Combine(folder, file), LogicTests.PatchFile(name, at, "0011"));
         }
+        if (flags.Contains("fsr")) File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(Emulator.Root, "fsr")).FullName, "amd_fidelityfx_loader_vk.dll"), "");
         var model = new Model();
         if (!flags.Contains("empty") && !flags.Contains("fresh") && File.Exists(mine)) model.Use(Settings.Parse(File.ReadAllText(mine)));
         if (flags.Contains("patches")) model.S.Patches = ["fog.json", "lock.json"];

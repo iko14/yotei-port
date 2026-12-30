@@ -54,8 +54,10 @@ public sealed partial class Model
         : Logic.IsTested(S) ? null : "Nobody has tested this combination yet.";
     public bool AllPatches => Logic.Knows(Info.PatchVersion);
     public string? VersionWarn => AllPatches ? null : $"Not possible with version {Info.GameVersion} of the game.";
-    public string? UpscalerWarn => HasDlss ? null : "DLSS is not here yet, so FSR 3 is used.";
-    public string UpscalerHelp => HasDlss ? "DLSS needs an NVIDIA RTX card. FSR 3 is the game's own and runs on every card." : "Needs an NVIDIA RTX card. Comes from NVIDIA, under NVIDIA's licence.";
+    public string? UpscalerWarn => HasDlss || HasFsr4 ? null : $"DLSS is not here yet, so {UpscalerName} is used.";
+    public bool AsksDlss => !HasDlss && !HasFsr4;
+    public bool ShowsFsr4 => !HasDlss && HasFsr4;
+    public string UpscalerHelp => ShowsFsr4 ? "Makes the full picture out of the smaller one. Runs in place of the game's own FSR 3." : HasDlss ? "DLSS needs an NVIDIA RTX card. FSR 3 is the game's own and runs on every card." : "Needs an NVIDIA RTX card. Comes from NVIDIA, under NVIDIA's licence.";
     public string? FrameGenWarn => HasFsr ? null : "Its files from AMD are not here yet.";
     public string FrameGenHelp => HasFsr ? "Puts calculated frames between real ones. Looks smoother, but input reacts half a frame later." : "Puts calculated frames between real ones. Comes from AMD, under AMD's licence.";
 

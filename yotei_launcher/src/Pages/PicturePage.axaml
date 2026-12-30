@@ -17,10 +17,11 @@
         <ui:Row x:Name="Upscaler" Classes="last" Title="Upscaler" Help="{Binding UpscalerHelp}" Warn="{Binding UpscalerWarn}">
           <Panel>
             <ListBox Classes="seg" IsVisible="{Binding HasDlss}" AutomationProperties.Name="Upscaler" ItemsSource="{x:Static ui:PicturePage.Upscalers}" ui:Pick.Value="{Binding RealUpscaler}"/>
-            <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding !HasDlss}">
+            <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding AsksDlss}">
               <Button Classes="link" Content="Licence" FontSize="13.5" VerticalAlignment="Center" Tag="{x:Static ui:Updates.Dlss}" Click="OnLicence" AutomationProperties.Name="NVIDIA's licence"/>
               <Button x:Name="GetDlss" Classes="ink" Content="{Binding GetDlssText}" IsEnabled="{Binding MayFetch}" Click="OnGetDlss"/>
             </StackPanel>
+            <TextBlock x:Name="Fsr4" IsVisible="{Binding ShowsFsr4}" Text="{Binding UpscalerName}" ToolTip.Tip="{Binding UpscalerTip}" VerticalAlignment="Center" Background="Transparent"/>
           </Panel>
         </ui:Row>
       </StackPanel>

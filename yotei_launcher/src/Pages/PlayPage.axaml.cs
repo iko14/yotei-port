@@ -32,6 +32,7 @@ public partial class PlayPage : Page
         Summary.IsVisible = M.Ready;
         var native = M.RenderSize == M.OutputSize;
         Scaler.Content = native ? "Native" : M.UpscalerName;
+        ToolTip.SetTip(Scaler, native ? null : M.UpscalerTip);
         SourceSize.Text = native ? "" : $"from {M.RenderSize}";
         Tracing.Content = s.RayTracing ? "On the graphics card" : "Without card support";
         Generation.Content = M.Generates ? $"On, up to {s.FrameGenMax} %" : "Off";

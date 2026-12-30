@@ -70,6 +70,16 @@ public static class Config
         foreach (var part in path.Split('.')) at = (at as JsonObject)?[part];
         return at;
     }
+    /// FSR 4 in place of the game's FSR 3. Null: the file says nothing about it.
+    public static bool? Fsr4(JsonObject from) => Get(from, "upscaling.fsr.enabled")?.GetValueKind() switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null };
+    public static string Fsr4Model(JsonObject from) => Word(Get(from, "upscaling.fsr.model")) ?? "";
+    /// The lite model is what was tested. An edit by hand stays.
+    public static void UseFsr4(JsonObject to)
+    {
+        if (to["upscaling"]?["fsr"] is not JsonObject fsr || Fsr4(to) != null) return;
+        fsr["enabled"] = true;
+        if (Fsr4Model(to) == "") fsr["model"] = "int8-lite";
+    }
     static string? Word(JsonNode? node) => node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
 
     public static Settings Read(JsonObject from)
