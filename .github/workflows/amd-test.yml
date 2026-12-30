@@ -1,0 +1,64 @@
+name: Build AMD test
+
+on:
+  push:
+    branches: [build-amd-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amd-test
+
+jobs:
+  windows:
+    name: Build kyty_emulator (Windows)
+    runs-on: windows-2025
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install glslang
+        shell: pwsh
+        run: |
+          vcpkg install "glslang[tools,opt]:x64-windows"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\tools\glslang" >> $env:GITHUB_PATH
+
+      # Without the Qt launcher: its updater installs releases of KytyPS5/KytyPS5 over this fork.
+      - name: Build and test
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          set "PATH=%VCINSTALLDIR%Tools\Llvm\x64\bin;%PATH%"
+          clang-cl --version || exit /b 1
+          cmake -S . -B _Build/windows -G Ninja ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_C_COMPILER=clang-cl ^
+            -DCMAKE_CXX_COMPILER=clang-cl ^
+            -DKYTY_BUILD_LAUNCHER=OFF ^
+            -DKYTY_ENABLE_LTO=ON ^
+            -DKYTY_BUILD_ORIGIN=Fork ^
+            -DKYTY_BUILD_REPOSITORY=%GITHUB_REPOSITORY% || exit /b 1
+          cmake --build _Build/windows --parallel --target kyty_emulator kyty_tests psml_tests || exit /b 1
+          ctest --test-dir _Build/windows --output-on-failure --no-tests=error -R "^(audio_out2_port|ngs2_sampler|pad_haptics|controller_settings|host_input|ime_dialog|lru_cache|resource_tracking|scalar_provenance|resource_materialization|shader_vertex_metadata|archive_file|avplayer_file|virtual_memory_allocation|memory_tracker|page_manager|image_page_table|bit_array|build_flags|event_queue_lifetime|sync_on_address|save_data_memory|trophy_system|audio_out_timing|ajm_resample|png_enc|jpeg_dec|jpeg_enc|occlusion_queries|ces|save_data_dialog|psml)$" || exit /b 1
+
+      - name: Package
+        shell: bash
+        run: bash tools/package.sh _Build/windows _Build/package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yotei-port-amd-test
+          path: _Build/yotei-port-v*-windows-x64.zip
+          retention-days: 14
