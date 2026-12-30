@@ -26,6 +26,8 @@ void Init(const GraphicContext& graphics, PFN_vkGetDeviceProcAddr get_device_pro
 // Call after every context is released and before the device is destroyed.
 void               Shutdown();
 [[nodiscard]] bool Enabled();
+// Whether it takes the place of the game's own FSR3 (upscaling.fsr.enabled, KYTY_FSR4=1).
+[[nodiscard]] bool ReplacesFsr3();
 
 // A null context or false means FSR can't take the request.
 [[nodiscard]] Context* CreateContext(const Dlss::Creation& creation);

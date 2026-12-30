@@ -930,7 +930,8 @@ if (WIN32)
 	add_executable(fsr_tests EXCLUDE_FROM_ALL
 		"${KYTY_TESTS_DIR}/FsrTests.cpp"
 		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/dlss.cpp"
-		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/fsr.cpp")
+		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/fsr.cpp"
+		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/fsrModels.cpp")
 	target_link_libraries(fsr_tests common Vulkan::Headers SDL3::SDL3-static kyty_test_gtest)
 	target_include_directories(fsr_tests PRIVATE ${inc_headers})
 
@@ -940,6 +941,7 @@ if (WIN32)
 		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/dlss.cpp"
 		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/frameGeneration.cpp"
 		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/fsr.cpp"
+		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/fsrModels.cpp"
 		"${KYTY_SOURCE_DIR}/graphics/host_gpu/renderer/upscaler/hudlessPass.cpp"
 		"${gpu_blit_generated_dir}/gpu_hudless_spv.h")
 	target_link_libraries(frame_generation_tests common Vulkan::Headers SDL3::SDL3-static kyty_test_gtest)

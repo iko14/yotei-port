@@ -30,7 +30,7 @@ These are the launcher's settings, not the built-in defaults.
   "display": { "width": 2560, "height": 1440, "fullscreen": true, "hideCursor": true, "hdr": false, "stretch": false, "presentMode": "Mailbox", "gpu": -1, "vblankFrequency": 60, "overlay": true },
   "upscaling": {
     "dlss": { "enabled": true, "folder": "", "preset": "" },
-    "fsr": { "folder": "" },
+    "fsr": { "enabled": false, "model": "", "folder": "" },
     "frameGeneration": { "enabled": true, "maxPercent": 20 }
   },
   "graphics": { "rayTracing": true, "skipTextureLevels": 1, "readbackLinearImages": true, "asyncCompute": false, "tessellation": false, "occlusionQueries": false, "relaxedShaderFloat": false, "lastParticleCount": false },
@@ -65,6 +65,8 @@ These are the launcher's settings, not the built-in defaults.
 | `display.gpu` | Number of the graphics card, `-1` for automatic. |
 | `upscaling.dlss` | Runs DLSS in place of the game's FSR3. `preset`: a letter from `A` to `O`. |
 | `upscaling.dlss.folder` | Folder with `nvngx_dlss.dll`. Not set: `dlss`, then the folder of `config.json`, then `dlss` next to the program. |
+| `upscaling.fsr.enabled` | Runs AMD's FSR library, with FSR 4 where the card can, in place of the game's FSR3. Not together with `upscaling.dlss.enabled`. Off by default; also `KYTY_FSR4=1`. |
+| `upscaling.fsr.model` | The model of FSR 4. `int8-lite`: the fastest. `int8` and `int8-rdna2`: larger and slower. `fp8`: only where the driver supports 8-bit floats. `fsr3`: the library's FSR 3 instead. Not set: the library's choice. Also `KYTY_FSR_MODEL`. |
 | `upscaling.fsr.folder` | Folder with `amd_fidelityfx_loader_vk.dll`. Not set: `fsr`, then the folder of `config.json`, then `fsr` next to the program. |
 | `graphics.lastParticleCount` | Only Ghost of Yotei 1.512. The game reads how many particles are alive in each effect and waits for the graphics card to know. `true` gives it the last finished count plus what was added since, so it does not wait; some effects still make it wait. Particles then stop or start again a few frames late. Off by default; also `KYTY_LAST_PARTICLE_COUNT=1`, and `2` waits as usual and compares the counts in the performance log. |
 | `graphics.asyncCompute` | Runs the cloth work of Ghost of Yotei on a separate queue of the card, beside the picture. Off by default; also `KYTY_ASYNC_COMPUTE=1`. |

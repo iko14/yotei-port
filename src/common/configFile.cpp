@@ -45,6 +45,8 @@ constexpr Key KEYS[] = {
     {"upscaling.dlss.enabled", Kind::Flag, "--fsr3-to-dlss"},
     {"upscaling.dlss.folder", Kind::Text, "--dlss-folder"},
     {"upscaling.dlss.preset", Kind::Text, "--dlss-preset"},
+    {"upscaling.fsr.enabled", Kind::Flag, "KYTY_FSR4"},
+    {"upscaling.fsr.model", Kind::Text, "KYTY_FSR_MODEL"},
     {"upscaling.fsr.folder", Kind::Text, "--fsr-folder"},
     {"upscaling.frameGeneration.enabled", Kind::Flag, "--frame-generation"},
     {"upscaling.frameGeneration.maxPercent", Kind::Number, "--frame-generation-max"},

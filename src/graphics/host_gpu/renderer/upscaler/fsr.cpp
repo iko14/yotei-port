@@ -4,9 +4,13 @@
 #include "common/logging/log.h"
 #include "common/stringUtils.h"
 #include "graphics/host_gpu/graphicContext.h"
+#include "graphics/host_gpu/renderer/upscaler/fsrModels.h"
 
 #include <SDL3/SDL_loadso.h>
 #include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <string>
 #include <string_view>
 #include <vulkan/vulkan_format_traits.hpp>
 
@@ -37,9 +41,21 @@ struct Api {
 SDL_SharedObject*      g_module = nullptr;
 Api                    g_api {};
 ffxCreateBackendVKDesc g_backend {};
+uint64_t               g_version = 0; // The provider contexts get, or 0 for the library's choice.
+
+// With DLSS chosen for the game, that one takes the FSR3 pass.
+bool WantsFsr3() {
+	static const bool on = [] {
+		const char* value = std::getenv("KYTY_FSR4");
+		return value != nullptr && value[0] == '1';
+	}();
+	return on && !Config::Fsr3ToDlssEnabled();
+}
 
 void Warn(std::string_view text) {
-	Log::WriteToConsoleAndLog(fmt::format("WARNING: FSR: {}; PSSR scales linearly.\n", text));
+	Log::WriteToConsoleAndLog(
+	    fmt::format("WARNING: FSR: {}; {}.\n", text,
+	                WantsFsr3() ? "the game's FSR3 runs" : "PSSR scales linearly"));
 }
 
 template <typename Function>
@@ -136,7 +152,8 @@ void SetDispatch(ffxDispatchDescUpscale& desc, const Pssr::Request& request, con
 }
 
 void Load() {
-	if (!Config::Ps5ProEnabled() || Config::GetPssrUpscaler() != Config::PssrUpscaler::FSR) {
+	if (!WantsFsr3() &&
+	    (!Config::Ps5ProEnabled() || Config::GetPssrUpscaler() != Config::PssrUpscaler::FSR)) {
 		return;
 	}
 	const auto& folder = Config::GetFsrFolder();
@@ -165,38 +182,74 @@ void Init(const GraphicContext& graphics, PFN_vkGetDeviceProcAddr get_device_pro
 	g_backend = {{FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK, nullptr},
 	             {static_cast<VkDevice>(graphics.device),
 	              static_cast<VkPhysicalDevice>(graphics.physical_device), get_device_proc_addr}};
-	// The first version is the one contexts get.
-	uint64_t                count   = 1;
-	const char*             version = nullptr;
-	ffxQueryDescGetVersions versions {{FFX_API_QUERY_DESC_TYPE_GET_VERSIONS, nullptr},
-	                                  FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE,
-	                                  &g_backend.deviceContext,
-	                                  &count,
-	                                  nullptr,
-	                                  &version};
+	// Contexts get the first version unless another one is chosen.
+	std::array<uint64_t, 16>    ids {};
+	std::array<const char*, 16> names {};
+	uint64_t                    count = ids.size();
+	ffxQueryDescGetVersions     versions {{FFX_API_QUERY_DESC_TYPE_GET_VERSIONS, nullptr},
+                                      FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE,
+                                      &g_backend.deviceContext,
+                                      &count,
+                                      ids.data(),
+                                      names.data()};
+	const char*                 model = std::getenv("KYTY_FSR_MODEL");
+	const auto                  wanted =
+        model != nullptr ? FsrModels::Parse(model) : std::optional<FsrModels::Model> {};
+	if (wanted) {
+		// The first question loads the library, the next one meets the chosen answers.
+		(void)g_api.query(nullptr, &versions.header);
+		count = ids.size();
+		if (!FsrModels::Select(*wanted)) {
+			Warn(fmt::format("the library has no choice of the model {}", model));
+		}
+	}
 	if (g_api.query(nullptr, &versions.header) != FFX_API_RETURN_OK || count == 0 ||
-	    version == nullptr) {
+	    names[0] == nullptr) {
 		Warn("amd_fidelityfx_upscaler_vk.dll is missing or has no upscaler for this GPU");
 		Shutdown();
 		return;
 	}
-	Log::WriteToConsoleAndLog(fmt::format("FSR: upscaling PSSR with FSR {} from the DLLs in {}\n",
-	                                      version, Common::PathToString(Config::GetFsrFolder())));
+	std::string list;
+	for (uint64_t i = 0; i < count; ++i) {
+		list += fmt::format("{}{}: {} ({:#x})", i == 0 ? "" : ", ", i, names[i], ids[i]);
+	}
+	size_t chosen = 0;
+	if (model != nullptr && std::string_view(model) == "fsr3") {
+		for (size_t i = 0; i < count; ++i) {
+			if (std::string_view(names[i]).starts_with("3.")) {
+				chosen    = i;
+				g_version = ids[i];
+				break;
+			}
+		}
+	}
+	Log::WriteToConsoleAndLog(
+	    fmt::format("FSR: upscaling {} with FSR {} from the DLLs in {} (has {})\n",
+	                WantsFsr3() ? "the game's picture" : "PSSR", names[chosen],
+	                Common::PathToString(Config::GetFsrFolder()), list));
 }
 
 void Shutdown() {
 	SDL_UnloadObject(g_module);
 	g_module  = nullptr;
 	g_backend = {};
+	g_version = 0;
 }
 
 bool Enabled() {
 	return g_module != nullptr;
 }
 
+bool ReplacesFsr3() {
+	return Enabled() && WantsFsr3();
+}
+
 Context* CreateContext(const Creation& creation) {
+	ffxOverrideVersion override_version {{FFX_API_DESC_TYPE_OVERRIDE_VERSION, &g_backend.header},
+	                                     g_version};
 	ffxCreateContextDescUpscaleVersion version {
-	    {FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION, &g_backend.header},
+	    {FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION,
+	     g_version != 0 ? &override_version.header : &g_backend.header},
 	    FFX_UPSCALER_VERSION};
 	ffxCreateContextDescUpscale desc {{FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE, &version.header}};
 	SetCreation(desc, creation);
@@ -207,6 +260,17 @@ Context* CreateContext(const Creation& creation) {
 		                 creation.max_height, creation.output_width, creation.output_height,
 		                 result));
 		return nullptr;
+	}
+	ffxQueryGetProviderVersion provider {{FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION, nullptr}};
+	if (g_api.query(&context, &provider.header) == FFX_API_RETURN_OK &&
+	    provider.versionName != nullptr) {
+		Log::WriteToConsoleAndLog(fmt::format("FSR: {}x{} to {}x{} runs on {} ({:#x})\n",
+		                                      creation.max_width, creation.max_height,
+		                                      creation.output_width, creation.output_height,
+		                                      provider.versionName, provider.versionId));
+		if (const auto answers = FsrModels::Answers(); !answers.empty()) {
+			Log::WriteToConsoleAndLog(fmt::format("FSR models: {}\n", answers));
+		}
 	}
 	return static_cast<Context*>(context);
 }
